@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: Fintech Feedback Collector API
+  version: 1.0.0
+  description: Collects customer feedback and provides authenticated administrative retrieval.
+servers:
+  - url: http://localhost:5000
+paths:
+  /v1/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service and database are healthy
+  /v1/feedback:
+    post:
+      summary: Submit customer feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, rating, message]
+              properties:
+                category:
+                  type: string
+                  enum: [payments, cards, mobile_banking, other]
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Feedback created
+        '400':
+          description: Invalid input
+        '415':
+          description: JSON content type required
+    get:
+      summary: List feedback (administrator)
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: Feedback list
+        '401':
+          description: Missing or invalid API key
+  /v1/feedback/{feedback_id}:
+    get:
+      summary: Retrieve one feedback item (administrator)
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: feedback_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Feedback item
+        '401':
+          description: Missing or invalid API key
+        '404':
+          description: Feedback not found
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
